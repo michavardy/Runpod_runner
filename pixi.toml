@@ -1,0 +1,40 @@
+[workspace]
+name = "runpod_orchestrator"
+version = "0.3.0"
+description = "Provision short-lived RunPod GPU pods, run jobs, stream telemetry."
+authors = ["Runpod Orchestrator Authors"]
+channels = ["conda-forge"]
+platforms = ["win-64", "linux-64", "osx-arm64"]
+
+# Silence benign uv warnings about SSL cert dirs in the pixi env.
+[activation.env]
+SSL_CERT_DIR = ""
+SSL_CERT_FILE = ""
+
+[dependencies]
+python  = "3.11.*"
+nodejs  = ">=20"
+uv      = "*"
+
+# openssh is not on conda-forge win-64; Windows ships it as an optional feature.
+[target.linux-64.dependencies]
+openssh = "*"
+
+[target.osx-arm64.dependencies]
+openssh = "*"
+
+[tasks]
+# --- Python ---
+install-py = "uv sync"
+test       = "uv run pytest -q"
+runner     = "uv run runpod-runner"
+E2E        = "uv run python tests/e2e/run_all.py"
+
+# --- Frontend ---
+install-ui = "npm --prefix web install"
+dev-ui     = "npm --prefix web run dev"
+build-ui   = "npm --prefix web run build"
+
+# --- Combined ---
+install    = { depends-on = ["install-py", "install-ui"] }
+dev        = { depends-on = ["install", "build-ui"] }
